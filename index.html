@@ -6,41 +6,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sleep Log</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10152e;color:#fff;font-family:system-ui,sans-serif;padding:20px}
+body{
+  margin:0;
+  background:#10152e;
+  color:#fff;
+  font-family:system-ui,sans-serif;
+  padding:20px
+}
 main{max-width:480px;margin:auto}
 h1{color:#c9baff}
-.card{background:#202947;padding:20px;border-radius:18px;margin:16px 0}
-input,select{width:100%;padding:13px;margin:7px 0 15px;border:1px solid #465276;border-radius:10px;background:#17213d;color:white;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:12px;background:#7964cb;color:white;font-size:16px;margin:6px 0;cursor:pointer}
+.card{
+  background:#202947;
+  padding:20px;
+  border-radius:18px;
+  margin:16px 0
+}
+input,select{
+  width:100%;
+  padding:13px;
+  margin:7px 0 15px;
+  border:1px solid #465276;
+  border-radius:10px;
+  background:#17213d;
+  color:white;
+  font-size:16px
+}
+button{
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:12px;
+  background:#7964cb;
+  color:white;
+  font-size:16px;
+  margin:6px 0;
+  cursor:pointer
+}
 .secondary{background:#39466b}
-.record{background:#303c60;padding:14px;border-radius:12px;margin:10px 0}
+.record{
+  background:#303c60;
+  padding:14px;
+  border-radius:12px;
+  margin:10px 0
+}
 .small{color:#b8c0dd;font-size:13px}
-.hidden{display:none}
 </style>
 </head>
+
 <body>
 <main>
+
 <h1>🌙 Sleep Log</h1>
 <p class="small">YOUR PERSONAL SLEEP DIARY</p>
 
-<section id="app" class="hidden">
 <div class="card">
 <h2>睡眠を記録する</h2>
+
 <label>ふとんに入った日</label>
 <input id="sleepDate" type="date">
+
 <label>① ふとんに入った時間</label>
 <input id="bedTime" type="time">
+
 <label>② 入眠した時間</label>
 <input id="asleepTime" type="time">
+
 <label>③ 熟睡度</label>
 <select id="quality">
 <option>熟睡できた</option>
 <option>普通</option>
 <option>眠りが浅い</option>
 </select>
+
 <button onclick="saveRecord()">＋ 記録を保存</button>
+
 <p id="saveMessage" class="small"></p>
 </div>
 
@@ -48,93 +90,58 @@ button{width:100%;padding:14px;border:0;border-radius:12px;background:#7964cb;co
 <h2>睡眠履歴</h2>
 <div id="records">読み込み中...</div>
 </div>
-<button class="secondary" onclick="signOut()">ログアウト</button>
-</section>
+
 </main>
 
 <script>
-const SUPABASE_URL = "https://xhmjvuoknqmwsskrvklc.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_UVwUdsJOGp55rL1ptVjYHA_IkESyz9x";
+const SUPABASE_URL =
+"https://xhmjvuoknqmwsskrvklc.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_UVwUdsJOGp55rL1ptVjYHA_IkESyz9x";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-let currentUser = null;
-
 function message(id,text){
   document.getElementById(id).textContent=text;
 }
 
-async function signUp(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
-  const {error}=await db.auth.signUp({email,password});
-  message("authMessage",error ? error.message :
-    "確認メールを送信しました。メールを確認してください。");
-}
+// 今日の日付を設定
+document.getElementById("sleepDate").value =
+  new Date().toLocaleDateString("sv-SE");
 
-async function signIn(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
-  const {error}=await db.auth.signInWithPassword({email,password});
-  if(error) message("authMessage",error.message);
-  else await checkUser();
-}
-
-async function resetPassword(){
-  const email=document.getElementById("email").value;
-  if(!email){message("authMessage","メールアドレスを入力してください");return;}
-  const {error}=await db.auth.resetPasswordForEmail(email);
-  message("authMessage",error ? error.message :
-    "パスワード再設定メールを送信しました");
-}
-
-async function signOut(){
-  await db.auth.signOut();
-  currentUser=null;
-  showLogin();
-}
-
-function showLogin(){
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("app").classList.add("hidden");
-}
-
-function showApp(){
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-}
-
-async function checkUser(){
-  const {data}=await db.auth.getUser();
-  currentUser=data.user;
-  if(currentUser){
-    showApp();
-    document.getElementById("sleepDate").value=
-      new Date().toLocaleDateString("sv-SE");
-    await loadRecords();
-  }else showLogin();
-}
-
+// 記録を保存
 async function saveRecord(){
-  if(!currentUser)return;
 
-  const record={
-    user_id:currentUser.id,
-    sleep_date:document.getElementById("sleepDate").value,
-    bed_time:document.getElementById("bedTime").value,
-    asleep_time:document.getElementById("asleepTime").value,
-    sleep_quality:document.getElementById("quality").value
+  const record = {
+    sleep_date:
+      document.getElementById("sleepDate").value,
+
+    bed_time:
+      document.getElementById("bedTime").value,
+
+    asleep_time:
+      document.getElementById("asleepTime").value,
+
+    sleep_quality:
+      document.getElementById("quality").value
   };
 
-  if(!record.sleep_date || !record.bed_time || !record.asleep_time){
+  if(
+    !record.sleep_date ||
+    !record.bed_time ||
+    !record.asleep_time
+  ){
     message("saveMessage","日付と時間を入力してください");
     return;
   }
 
-  const {error}=await db.from("sleep_records").insert(record);
+  const {error} = await db
+    .from("sleep_records")
+    .insert(record);
 
   if(error){
     message("saveMessage","保存エラー："+error.message);
@@ -142,71 +149,79 @@ async function saveRecord(){
   }
 
   message("saveMessage","保存しました！");
+
   await loadRecords();
 }
 
+// 睡眠履歴を読み込み
 async function loadRecords(){
-  const {data,error}=await db
+
+  const {data,error} = await db
     .from("sleep_records")
     .select("*")
     .order("sleep_date",{ascending:false})
     .order("bed_time",{ascending:false});
 
-  const area=document.getElementById("records");
+  const area = document.getElementById("records");
 
   if(error){
-    area.textContent="読み込みエラー："+error.message;
+    area.textContent = "読み込みエラー："+error.message;
     return;
   }
 
-  if(!data.length){
-    area.textContent="まだ記録がありません";
+  if(!data || data.length === 0){
+    area.textContent = "まだ記録がありません";
     return;
   }
 
-  area.innerHTML="";
-  data.forEach(r=>{
-    const item=document.createElement("div");
-    item.className="record";
+  area.innerHTML = "";
 
-    const date=document.createElement("strong");
-    date.textContent=r.sleep_date;
+  data.forEach(r => {
 
-    const detail=document.createElement("p");
-    detail.textContent=
+    const item = document.createElement("div");
+    item.className = "record";
+
+    const date = document.createElement("strong");
+    date.textContent = r.sleep_date;
+
+    const detail = document.createElement("p");
+    detail.textContent =
       "ふとん："+r.bed_time.slice(0,5)+
       " / 入眠："+r.asleep_time.slice(0,5);
 
-    const quality=document.createElement("p");
-    quality.textContent="熟睡度："+r.sleep_quality;
+    const quality = document.createElement("p");
+    quality.textContent = "熟睡度："+r.sleep_quality;
 
-    const del=document.createElement("button");
-    del.className="secondary";
-    del.textContent="削除";
-    del.onclick=()=>deleteRecord(r.id);
+    const del = document.createElement("button");
+    del.className = "secondary";
+    del.textContent = "削除";
+    del.onclick = () => deleteRecord(r.id);
 
     item.append(date,detail,quality,del);
     area.appendChild(item);
   });
 }
 
+// 記録を削除
 async function deleteRecord(id){
-  if(!confirm("この記録を削除しますか？"))return;
-  const {error}=await db.from("sleep_records").delete().eq("id",id);
-  if(error)alert(error.message);
-  else await loadRecords();
+
+  if(!confirm("この記録を削除しますか？")) return;
+
+  const {error} = await db
+    .from("sleep_records")
+    .delete()
+    .eq("id",id);
+
+  if(error){
+    alert("削除エラー："+error.message);
+  }else{
+    await loadRecords();
+  }
 }
 
-db.auth.onAuthStateChange((_event,session)=>{
-  if(session){
-    checkUser();
-  }else{
-    currentUser=null;
-    showLogin();
-  }
-});
+// 起動時に履歴を読み込む
+loadRecords();
 
-checkUser();
 </script>
 </body>
 </html>
